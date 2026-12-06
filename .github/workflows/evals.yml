@@ -1,0 +1,51 @@
+name: Evals
+
+# Each run calls the Claude API and costs money, so it runs on demand or on PRs labelled run-evals.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per case
+        default: "3"
+      case:
+        description: Case name glob (empty = all)
+        default: ""
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-evals')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Run evals
+        env:
+          RUNS: ${{ inputs.runs || '3' }}
+          CASE: ${{ inputs.case }}
+        run: |
+          args=(--trust-plugin --no-publish --json evals/results/ci.json
+                --runs "$RUNS" --threshold 0.8 -j 4 --max-cost-usd 25
+                --model claude-sonnet-5-5 --judge-model claude-haiku-5-5)
+          if [ -n "$CASE" ]; then args+=(--case "$CASE"); fi
+          claude plugin eval . "${args[@]}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/
+          if-no-files-found: ignore

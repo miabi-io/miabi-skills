@@ -1,0 +1,10 @@
+{
+  "name": "miabi-skills",
+  "version": "0.1.0",
+  "description": "Agent skills for operating Miabi: deploy and configure apps, write miabi.io/v1 manifests, run GitOps, troubleshoot, and migrate from Docker Compose, Kubernetes, Traefik, Caddy and nginx.",
+  "author": { "name": "Miabi" },
+  "homepage": "https://docs.miabi.io",
+  "repository": "https://github.com/miabi-io/miabi-skills",
+  "license": "MIT",
+  "keywords": ["miabi", "paas", "docker", "deployment", "gitops", "migration"]
+}

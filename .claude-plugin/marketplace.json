@@ -1,0 +1,11 @@
+{
+  "name": "miabi",
+  "owner": { "name": "Miabi" },
+  "plugins": [
+    {
+      "name": "miabi-skills",
+      "source": "./",
+      "description": "Agent skills for deploying, configuring and migrating apps to Miabi."
+    }
+  ]
+}
