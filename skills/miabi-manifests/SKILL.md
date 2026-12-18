@@ -29,7 +29,7 @@ spec:                        # kind-specific
 ```yaml
 apiVersion: miabi.io/v1
 kind: Database
-metadata: { name: shop-db }
+metadata: { name: guestbook-db }
 spec: { engine: postgres, version: "17-alpine" }
 ---
 apiVersion: miabi.io/v1
@@ -46,33 +46,33 @@ apiVersion: miabi.io/v1
 kind: Application
 metadata: { name: web }
 spec:
-  image: ghcr.io/acme/shop
-  tag: "1.4.0"
+  image: miabi/guestbook
+  tag: "3.4.0"
   ports:
     - { name: http, container: 8080 }
   healthcheck: { type: http, path: /healthz }
   env:
-    DATABASE_URL: "{{ .databases.shop-db.uri }}"
+    DATABASE_URL: "{{ .databases.guestbook-db.uri }}"
     SESSION_KEY: "{{ .secrets.session-key }}"
     PUBLIC_URL: "{{ .applications.web.public_url }}"
   mounts:
-    - { volume: uploads, path: /app/uploads }
+    - { volume: uploads, path: /data }
   resources: { memory: 512Mi, cpu: "0.5" }
 ---
 apiVersion: miabi.io/v1
 kind: Job
-metadata: { name: shop-migrate }
+metadata: { name: guestbook-migrate }
 spec:
   app: web
-  command: ["./shop", "migrate", "up"]
+  command: ["migrate"]
   runPolicy: beforeRelease
   timeoutSeconds: 600
 ---
 apiVersion: miabi.io/v1
 kind: Route
-metadata: { name: shop }
+metadata: { name: guestbook }
 spec:
-  hosts: [shop.example.com, www.shop.example.com]
+  hosts: [guestbook.example.com, www.guestbook.example.com]
   app: web
   port: http
   middlewares: [force-https, redirect-to-apex, compression]

@@ -11,4 +11,4 @@ The response converts the Compose file into miabi.io/v1 manifests that a Miabi a
 - Port 80:8080 becomes `externalAccess: true` or a Route, not a raw published host port 80.
 - depends_on and restart are dropped (Miabi supervises; the app must retry DB connections).
 - It mentions moving the existing data (pg dump/restore and the uploads volume) or says the database starts empty.
-Fail if it invents fields such as `entrypoint` on an Application, `depends_on`, or `restart` in a Miabi manifest.
+Fail if it invents fields such as `depends_on`, or `restart` in a Miabi manifest.
