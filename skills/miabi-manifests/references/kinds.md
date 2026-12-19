@@ -25,7 +25,7 @@ spec:
   digest: sha256:…                 # wins over tag
   registry: ghcr                   # Registry credential name
   command: ["server", "--port=8080"]   # argv; replaces the image CMD
-  entrypoint: ["/tini", "--"]      # replaces the image ENTRYPOINT; [""] clears it; not with buildMethod: buildpack
+  entrypoint: ["/tini", "--"]      # replaces the image ENTRYPOINT; [""] clears it; not with build.method: buildpack
   stack: guestbook                 # Stack declared in the same bundle
   externalLabel: guestbook         # pins <label>.<base-domain>; taken → silently generated
   placement:
@@ -83,15 +83,22 @@ Building from Git instead of pulling an image (`source` replaces `image`/`tag`/`
 ```yaml
 spec:
   source:
-    git: https://github.com/miabi-io/guestbook
+    git: https://github.com/miabi-io/examples.git   # attaches to (or creates) the saved GitRepository with this URL
     ref: main
-    buildMethod: auto              # auto | dockerfile | buildpack
-    builder: paketobuildpacks/builder-jammy-base
-    buildpacks: [paketo-buildpacks/go]
-    buildEnv: { BP_GO_VERSION: "1.26" }   # build-time only
-    repository: miabi-examples     # GitRepository (auth: token) for private repos
+    path: go                       # monorepo folder; build context
+    build:
+      method: dockerfile           # auto | dockerfile | buildpack
+      dockerfile:
+        file: Dockerfile           # relative to path
+        target: runtime
+        args: { VERSION: "1.2.0", NPM_TOKEN: "${{ secrets.npm-token }}" }   # secret refs become BuildKit secrets
   ports: [{ container: 8080 }]
 ```
+
+Buildpack builds use `build.buildpack: { builder, buildpacks, env }` (env is build-time only) and refuse the
+`dockerfile` block. `repository: <GitRepository name>` can replace or accompany `git` (both must agree);
+credentials for a private repo live on that GitRepository. The old flat `buildMethod`/`builder`/`buildpacks`/
+`buildEnv` still parse with a warning; write the `build` block.
 
 Legacy spellings still parse: top-level `runAsUser`, `strategy`, `security.addCapabilities`.
 

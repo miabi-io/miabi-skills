@@ -52,7 +52,7 @@ Services keep resolving each other by service name.
 |---|---|
 | `services.<name>` | `kind: Application`, `metadata.name: <name>`, `stack: <project>` + one `kind: Stack` |
 | `image: x:1.2` | `image: x` + `tag: "1.2"` (or keep `image: x:1.2`) |
-| `build:` | `source: { git, ref, buildMethod: dockerfile }`, a pipeline, or push the image from CI |
+| `build:` | `source: { git, ref, path: <context>, build: { method: dockerfile, dockerfile: { file, target, args } } }`, a pipeline, or push the image from CI |
 | `command:` | `command: [argv…]` (exec form) |
 | `entrypoint:` | `entrypoint: [argv…]`; `entrypoint: ""` or `[]` in Compose (clears it) → `entrypoint: [""]` |
 | `environment:` / `env_file:` | `env:`; secrets → vault + `{{ .secrets.x }}` |
