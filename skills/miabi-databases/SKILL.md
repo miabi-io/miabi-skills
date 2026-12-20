@@ -14,7 +14,7 @@ credentials management, backups, upgrades and attachment to the apps that use it
 ```yaml
 apiVersion: miabi.io/v1
 kind: Database
-metadata: { name: shop-db }
+metadata: { name: guestbook-db }
 spec:
   engine: postgres             # postgres | mysql | mariadb | redis | mongodb | libsql
   version: "17-alpine"
@@ -50,18 +50,18 @@ Take over a console-created instance with `adopt: true`; removing the manifest l
 
 ```yaml
 env:
-  DATABASE_URL: "{{ .databases.shop-db.uri }}"     # also .host .port .user .password .name
-  REPORTING_URL: "{{ .databases.shop-db.readonly_uri }}"   # with readOnlyUser: true (PostgreSQL)
+  DATABASE_URL: "{{ .databases.guestbook-db.uri }}" # also .host .port .user .password .name
+  REPORTING_URL: "{{ .databases.guestbook-db.readonly_uri }}" # with readOnlyUser: true (PostgreSQL)
 ```
 
-Or imperatively: `miabi db link shop app_prod --app web [--prefix ANALYTICS]` injects `DB_URL`, `DB_HOST`,
+Or imperatively: `miabi db link guestbook app_prod --app web [--prefix ANALYTICS]` injects `DB_URL`, `DB_HOST`,
 `DB_PORT`, … (Redis: `REDIS_*`); `--env url=SPRING_DATASOURCE_URL` renames one. The app and its database
 must be in the same location.
 
 ## Backups and restores
 
 ```bash
-miabi db backup shop --wait                   # on demand
+miabi db backup guestbook --wait              # on demand
 ```
 
 Scheduled backups via `spec.backup`; they go to the workspace backup target and honour its encryption
@@ -73,7 +73,7 @@ settings. Enterprise `recoveryPoints` on a `DatabaseInstance` back up every data
 Changing `engine` or `version` on a `Database` is refused (it would recreate data). Upgrade the instance:
 
 ```bash
-miabi db upgrade shop --to 17 [--stop-apps]
+miabi db upgrade guestbook --to 17 [--stop-apps]
 ```
 
 or change `version` on a `DatabaseInstance` (in-place or dump-and-restore; no downgrades).

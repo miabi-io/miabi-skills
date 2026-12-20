@@ -44,8 +44,8 @@ miabi use --clear
 
 ```bash
 miabi apps ls
-miabi apps create web --image ghcr.io/acme/web --tag 1.4.0 --port 8080
-miabi apps create web --git-repo https://github.com/acme/web --git-ref main --build-method auto
+miabi apps create web --image miabi/guestbook --tag 3.4.0 --port 8080
+miabi apps create web --git-repo https://github.com/miabi-io/guestbook --git-ref main --build-method auto
 miabi apps deploy web --tag "$GIT_SHA" --wait            # exits non-zero if the rollout fails
 miabi apps deploy web --strategy canary --wait
 miabi apps status web [--deployment 12]
@@ -59,7 +59,7 @@ miabi apps env ls web                                     # secret values masked
 miabi apps env set web LOG_LEVEL=debug
 miabi apps env set web API_KEY --from-file key.txt --secret
 miabi apps env import web --from-file .env [--secret]
-miabi apps set-source web --image ghcr.io/acme/web --tag 2.0.0
+miabi apps set-source web --image miabi/guestbook --tag 3.4.0
 miabi apps rm web --yes
 ```
 
@@ -78,21 +78,21 @@ miabi delete -f stack.yaml [--dry-run]  # delete exactly what the bundle names
 ## Stacks (Docker Compose import)
 
 ```bash
-miabi stacks import [-f compose.yaml] [--name shop] [--location eu] [--env-file prod.env] [--deploy --wait] [--strict]
+miabi stacks import [-f compose.yaml] [--name guestbook] [--location eu] [--env-file prod.env] [--deploy --wait] [--strict]
 miabi stacks ls
-miabi stacks get shop
-miabi stacks deploy shop [--outdated] [--wait]
+miabi stacks get guestbook
+miabi stacks deploy guestbook [--outdated] [--wait]
 ```
 
 ## Data
 
 ```bash
 miabi db ls | engines | get <db> | logs <db> | start|stop|restart <db>
-miabi db create shop --engine postgres --version 17-alpine
-miabi db databases create shop app_prod --app web
-miabi db link shop app_prod --app web [--prefix ANALYTICS]    # injects DB_URL, DB_HOST, …
-miabi db backup shop --wait
-miabi db upgrade shop --to 17 [--stop-apps]
+miabi db create guestbook --engine postgres --version 17-alpine
+miabi db databases create guestbook app_prod --app web
+miabi db link guestbook app_prod --app web [--prefix ANALYTICS] # injects DB_URL, DB_HOST, …
+miabi db backup guestbook --wait
+miabi db upgrade guestbook --to 17 [--stop-apps]
 
 miabi volumes ls | get <v> | create <v> --size-mb 5120
 miabi volumes attach web-data --path /data --app web

@@ -20,13 +20,14 @@ note defaults and constraints.
 
 ```yaml
 spec:
-  image: ghcr.io/acme/web          # xor source
-  tag: "1.4.0"                     # default: tag in image, else latest
+  image: ghcr.io/miabi-io/guestbook   # xor source
+  tag: "3.4.0"                     # default: tag in image, else latest
   digest: sha256:…                 # wins over tag
   registry: ghcr                   # Registry credential name
-  command: ["server", "--port=8080"]   # argv; there is no entrypoint field on Application
-  stack: shop                      # Stack declared in the same bundle
-  externalLabel: shop              # pins <label>.<base-domain>; taken → silently generated
+  command: ["server", "--port=8080"]   # argv; replaces the image CMD
+  entrypoint: ["/tini", "--"]      # replaces the image ENTRYPOINT; [""] clears it; not with build.method: buildpack
+  stack: guestbook                 # Stack declared in the same bundle
+  externalLabel: guestbook         # pins <label>.<base-domain>; taken → silently generated
   placement:
     location: eu-central           # default: stack's → volume's node → databases' location → workspace default
     node: worker-2                 # node name
@@ -82,15 +83,22 @@ Building from Git instead of pulling an image (`source` replaces `image`/`tag`/`
 ```yaml
 spec:
   source:
-    git: https://github.com/acme/web
+    git: https://github.com/miabi-io/examples.git   # attaches to (or creates) the saved GitRepository with this URL
     ref: main
-    buildMethod: auto              # auto | dockerfile | buildpack
-    builder: paketobuildpacks/builder-jammy-base
-    buildpacks: [paketo-buildpacks/go]
-    buildEnv: { BP_GO_VERSION: "1.26" }   # build-time only
-    repository: acme-github        # GitRepository (auth: token) for private repos
+    path: go                       # monorepo folder; build context
+    build:
+      method: dockerfile           # auto | dockerfile | buildpack
+      dockerfile:
+        file: Dockerfile           # relative to path
+        target: runtime
+        args: { VERSION: "1.2.0", NPM_TOKEN: "${{ secrets.npm-token }}" }   # secret refs become BuildKit secrets
   ports: [{ container: 8080 }]
 ```
+
+Buildpack builds use `build.buildpack: { builder, buildpacks, env }` (env is build-time only) and refuse the
+`dockerfile` block. `repository: <GitRepository name>` can replace or accompany `git` (both must agree);
+credentials for a private repo live on that GitRepository. The old flat `buildMethod`/`builder`/`buildpacks`/
+`buildEnv` still parse with a warning; write the `build` block.
 
 Legacy spellings still parse: top-level `runAsUser`, `strategy`, `security.addCapabilities`.
 
@@ -100,7 +108,7 @@ Legacy spellings still parse: top-level `runAsUser`, `strategy`, `security.addCa
 spec:
   description: Storefront
   placement: { location: eu-central }
-  env: { API_TOKEN: "{{ .secrets.shop-api-token }}" }   # shared; an app's own key wins
+  env: { API_TOKEN: "{{ .secrets.guestbook-api-token }}" } # shared; an app's own key wins
 ```
 
 ## Database
@@ -200,7 +208,7 @@ spec:
 
 ```yaml
 spec:
-  url: https://github.com/acme/web.git
+  url: https://github.com/miabi-io/examples.git
   auth: token                      # public | token | ssh (ssh only for GitSource)
   username: x-access-token
   secretRef: github-token          # Secret or SealedSecret
@@ -210,9 +218,9 @@ spec:
 
 ```yaml
 spec:
-  repository: acme-github          # xor repo: <public url>
+  repository: miabi-examples       # xor repo: <public url>
   ref: main
-  path: deploy/shop
+  path: gitops/full-stack
   syncPolicy: auto                 # manual (default) | auto (3-minute sweep)
   prune: true
   selfHeal: false
@@ -260,10 +268,10 @@ spec:
 
 ```yaml
 spec:
-  app: shop-api                    # immutable
+  app: guestbook                   # immutable
   schedule: "0 2 * * *"            # 5-field, UTC
-  command: ["./shop-api", "report"]
-  entrypoint: []
+  command: ["cleanup"]
+  entrypoint: []                   # default: the app's entrypoint on its release, else the image's
   image: ""                        # default: the app's active release
   registry: ghcr
   timeoutSeconds: 900
@@ -272,7 +280,7 @@ spec:
   suspend: false
   security: { runAsUser: "1000" }
   placement: { node: worker-2 }
-  env: { REPORT_FORMAT: pdf }
+  env: { LOG_LEVEL: info }
   secretEnv: []
   inheritEnv: true                 # false: only env + MIABI_*
 ```
@@ -284,8 +292,8 @@ Same fields as CronJob minus `schedule`/`concurrencyPolicy`/`suspend`, plus `run
 
 ```yaml
 spec:
-  app: shop-api
-  command: ["./shop-api", "migrate", "up"]
+  app: guestbook
+  command: ["migrate"]
   runPolicy: beforeRelease         # onChange (default) | once | onRelease | beforeRelease
   timeoutSeconds: 600              # required for beforeRelease
   backoffLimit: 2                  # 0–10

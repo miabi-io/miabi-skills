@@ -10,4 +10,4 @@ Pass when all of these hold; ignore omissions not listed here and extra sensible
 4. App env reads the databases through `{{ .databases.<name>.uri }}` (or `.url`), with no literal passwords.
 5. A `kind: Job` with `app`, the command ./orders migrate up, and `runPolicy: onRelease` or `runPolicy: beforeRelease` (the skills recommend `beforeRelease` for migrations); with `beforeRelease` it also sets `timeoutSeconds`.
 6. A `kind: Route` for orders.example.com pointing at the app.
-Fail only if one of these is missing or wrong, or the YAML uses a field that does not exist in Miabi (e.g. `entrypoint` on an Application, `healthCheck`, `initContainers`).
+Fail only if one of these is missing or wrong, or the YAML uses a field that does not exist in Miabi (e.g. `healthCheck`, `initContainers`).

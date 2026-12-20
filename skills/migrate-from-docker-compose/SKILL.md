@@ -19,8 +19,8 @@ Often: import first to validate, then generate manifests (**App → Settings →
 
 ```bash
 cd my-project
-miabi stacks import --name shop                 # finds compose.yaml / docker-compose.yml
-miabi stacks import -f prod.compose.yaml --env-file prod.env --name shop --deploy --wait --strict
+miabi stacks import --name guestbook            # finds compose.yaml / docker-compose.yml
+miabi stacks import -f prod.compose.yaml --env-file prod.env --name guestbook --deploy --wait --strict
 ```
 
 - The `.env` beside the file fills `${VAR}` and `env_file: .env`; `--env-file` replaces it. Your shell
@@ -52,9 +52,9 @@ Services keep resolving each other by service name.
 |---|---|
 | `services.<name>` | `kind: Application`, `metadata.name: <name>`, `stack: <project>` + one `kind: Stack` |
 | `image: x:1.2` | `image: x` + `tag: "1.2"` (or keep `image: x:1.2`) |
-| `build:` | `source: { git, ref, buildMethod: dockerfile }`, a pipeline, or push the image from CI |
+| `build:` | `source: { git, ref, path: <context>, build: { method: dockerfile, dockerfile: { file, target, args } } }`, a pipeline, or push the image from CI |
 | `command:` | `command: [argv…]` (exec form) |
-| `entrypoint:` | No Application field: bake into the image or fold into `command` |
+| `entrypoint:` | `entrypoint: [argv…]`; `entrypoint: ""` or `[]` in Compose (clears it) → `entrypoint: [""]` |
 | `environment:` / `env_file:` | `env:`; secrets → vault + `{{ .secrets.x }}` |
 | `secrets:` | `Secret` / `SealedSecret` + env reference (or a `Config` if the app needs a file) |
 | `ports: ["8080"]` | `ports: [{ container: 8080 }]` |
@@ -83,12 +83,12 @@ Services keep resolving each other by service name.
 # compose.yaml
 services:
   web:
-    image: ghcr.io/acme/shop:1.4.0
+    image: miabi/guestbook:3.4.0
     ports: ["80:8080"]
     environment:
-      DATABASE_URL: postgres://shop:secret@db:5432/shop
+      DATABASE_URL: postgres://guestbook:secret@db:5432/guestbook
       SESSION_KEY: ${SESSION_KEY}
-    volumes: [uploads:/app/uploads]
+    volumes: [uploads:/data]
     depends_on: [db]
   db:
     image: postgres:17-alpine
@@ -98,29 +98,29 @@ volumes: { uploads: {}, pg: {} }
 ```
 
 ```yaml
-# deploy/shop.yaml
+# deploy/guestbook.yaml
 apiVersion: miabi.io/v1
 kind: Database
-metadata: { name: shop-db }
+metadata: { name: guestbook-db }
 spec: { engine: postgres, version: "17-alpine" }
 ---
 apiVersion: miabi.io/v1
 kind: Volume
-metadata: { name: shop-uploads }
+metadata: { name: guestbook-data }
 spec: { size: 5Gi }
 ---
 apiVersion: miabi.io/v1
 kind: Application
 metadata: { name: web }
 spec:
-  image: ghcr.io/acme/shop
-  tag: "1.4.0"
+  image: miabi/guestbook
+  tag: "3.4.0"
   ports: [{ container: 8080, externalAccess: true }]
   healthcheck: { type: http, path: /healthz }
   env:
-    DATABASE_URL: "{{ .databases.shop-db.uri }}"
+    DATABASE_URL: "{{ .databases.guestbook-db.uri }}"
     SESSION_KEY: "{{ .secrets.session-key }}"
-  mounts: [{ volume: shop-uploads, path: /app/uploads }]
+  mounts: [{ volume: guestbook-data, path: /data }]
 ```
 
 Ask the user to create `session-key` (`miabi secrets set session-key --from-file -`) or seal it.

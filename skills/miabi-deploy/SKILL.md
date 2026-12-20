@@ -9,8 +9,8 @@ description: Ship an application on Miabi — from a registry image or a Git rep
 
 | Source | When | Imperative | Declarative |
 |---|---|---|---|
-| Image | CI already builds and pushes | `miabi apps create web --image ghcr.io/acme/web --tag 1.0.0 --port 8080` | `spec.image` + `tag` (or `digest`) |
-| Git | Let Miabi build (Dockerfile or buildpacks) | `miabi apps create web --git-repo https://github.com/acme/web --build-method auto` | `spec.source` |
+| Image | CI already builds and pushes | `miabi apps create web --image miabi/guestbook --tag 3.4.0 --port 8080` | `spec.image` + `tag` (or `digest`) |
+| Git | Let Miabi build (Dockerfile or buildpacks) | `miabi apps create web --git-repo https://github.com/miabi-io/guestbook --build-method auto` | `spec.source` |
 | Pipeline | Tests, scans, versioning before deploy | console → Pipelines | `.miabi/pipeline.yaml` in the repo (not a `miabi apply` kind) |
 | Marketplace | Off-the-shelf software | console → Marketplace | A marketplace `template.yaml` (not a `miabi apply` kind) |
 

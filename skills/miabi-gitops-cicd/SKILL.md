@@ -19,11 +19,14 @@ They combine: GitOps for infrastructure (databases, routes, secrets), CI or pipe
 ## Repository layout (GitOps)
 
 ```
-deploy/
-  envs/
-    staging/  app.yaml db.yaml routes.yaml secrets.yaml   # SealedSecrets sealed for the staging workspace
-    prod/     app.yaml db.yaml routes.yaml secrets.yaml   # pinned digests; promotion = a commit
+gitops/
+  environments/
+    staging/     app.yaml db.yaml routes.yaml secrets.yaml   # SealedSecrets sealed for the staging workspace
+    production/  app.yaml db.yaml routes.yaml secrets.yaml   # pinned digests; promotion = a commit
 ```
+
+`https://github.com/miabi-io/examples.git` follows this layout under `gitops/environments/` (with only
+`app.yaml` per environment).
 
 Each environment is a workspace with its own `GitSource` pointing at its directory. There is no overlay
 engine: keep each env's files complete (duplication is acceptable), or generate them in CI.
@@ -32,19 +35,19 @@ Sealed secrets are bound to one workspace, so seal once per environment.
 ```yaml
 apiVersion: miabi.io/v1
 kind: GitRepository
-metadata: { name: shop-repo }
+metadata: { name: miabi-examples }
 spec:
-  url: https://github.com/acme/shop.git
+  url: https://github.com/miabi-io/examples.git
   auth: token
   secretRef: github-token          # a SealedSecret holding a read-only token
 ---
 apiVersion: miabi.io/v1
 kind: GitSource
-metadata: { name: shop-prod }
+metadata: { name: examples-production }
 spec:
-  repository: shop-repo
+  repository: miabi-examples
   ref: main
-  path: deploy/envs/prod
+  path: gitops/environments/production
   syncPolicy: auto                 # 3-minute sweep; manual = only when asked
   prune: true
   requireSealedSecrets: true
@@ -115,6 +118,6 @@ Any other CI: `docker run --rm -e MIABI_SERVER -e MIABI_TOKEN miabi/cli:latest a
 ## Declarative applies from CI
 
 ```bash
-miabi apply -f deploy/envs/staging --dry-run   # post the plan on the PR
-miabi apply -f deploy/envs/staging             # on merge
+miabi apply -f gitops/environments/staging --dry-run   # post the plan on the PR
+miabi apply -f gitops/environments/staging     # on merge
 ```

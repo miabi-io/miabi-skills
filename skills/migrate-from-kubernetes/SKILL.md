@@ -41,6 +41,7 @@ mostly disappear into Application, Route and Database.
 | ReadWriteMany (NFS) | `miabi volumes create --driver nfs` | Not manifest-expressible |
 | CronJob | `CronJob` | Runs in an app's image/env/volumes; `concurrencyPolicy` allow/forbid/replace |
 | Job | `Job` | `runPolicy` onChange / once / onRelease / beforeRelease, `backoffLimit` |
+| container `command` / `args` | `entrypoint` / `command` | Names swap: Miabi `command` is the image CMD |
 | `resources.limits` | `resources: { memory, cpu }` | Limits only; no requests |
 | `resources.requests` | No equivalent | |
 | GPU (`nvidia.com/gpu`) | `resources.gpu`, `gpuKind`, `gpuCapabilities` | |
@@ -73,7 +74,7 @@ When unsure whether something exists, say so and check the docs rather than inve
 ```yaml
 # Kubernetes (abridged)
 kind: Deployment
-metadata: { name: api, namespace: shop }
+metadata: { name: api, namespace: guestbook }
 spec:
   replicas: 3
   template:
@@ -81,31 +82,31 @@ spec:
       imagePullSecrets: [{ name: ghcr }]
       containers:
         - name: api
-          image: ghcr.io/acme/api:2.1.0
-          args: ["serve"]
+          image: ghcr.io/miabi-io/guestbook:3.4.0
+          args: ["server"]
           ports: [{ containerPort: 8080 }]
           env:
             - { name: DB_URL, valueFrom: { secretKeyRef: { name: api-db, key: url } } }
             - { name: LOG_LEVEL, valueFrom: { configMapKeyRef: { name: api, key: level } } }
-          readinessProbe: { httpGet: { path: /ready, port: 8080 }, periodSeconds: 10 }
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 }, periodSeconds: 10 }
           resources: { limits: { memory: 512Mi, cpu: 500m } }
       nodeSelector: { disk: ssd }
 ```
 
 ```yaml
-# Miabi — applied to the "shop" workspace
+# Miabi — applied to the "guestbook" workspace
 apiVersion: miabi.io/v1
 kind: Application
 metadata: { name: api }
 spec:
-  image: ghcr.io/acme/api
-  tag: "2.1.0"
+  image: ghcr.io/miabi-io/guestbook
+  tag: "3.4.0"
   registry: ghcr
-  command: ["serve"]
+  command: ["server"]
   deployment: { runtime: service, replicas: 3, strategy: rolling }
   placement: { constraints: [node.labels.disk==ssd] }
   ports: [{ name: http, container: 8080 }]
-  healthcheck: { type: http, path: /ready, intervalSeconds: 10 }
+  healthcheck: { type: http, path: /healthz, intervalSeconds: 10 }
   resources: { memory: 512Mi, cpu: "0.5" }
   env:
     DB_URL: "{{ .databases.api-db.uri }}"
@@ -114,8 +115,8 @@ spec:
 
 Translation details:
 
-- `args` → `command` only when the image's ENTRYPOINT already provides the binary (Application has no
-  entrypoint field); K8s `command` overrides ENTRYPOINT, which Miabi can't, so bake it into the image.
+- `args` → `command`, and K8s `command` → `entrypoint`: Miabi uses the Compose meaning, so the names
+  swap. Omitted, each falls back to the image's; `entrypoint: [""]` clears the image's ENTRYPOINT.
 - CPU millicores → cores: `500m` → `"0.5"`. Memory units carry over (`Mi`, `Gi`).
 - `secretKeyRef` to a DB URL → a `Database` and `{{ .databases.<db>.uri }}`; other secrets → vault references.
 - `Service` + `Ingress` for `api` → a `Route` (custom host) or `externalAccess: true`.
