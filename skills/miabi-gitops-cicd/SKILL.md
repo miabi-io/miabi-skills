@@ -112,6 +112,9 @@ Any other CI: `docker run --rm -e MIABI_SERVER -e MIABI_TOKEN miabi/cli:latest a
 ## Tokens
 
 - CI: a **deploy-scoped** token bound to one workspace and one app.
+- CI that only publishes images to the built-in registry: a **registry-only** key (untick Read) with
+  `registry_write` (pull and push). `registry_read` pulls; `registry_delete` also deletes tags and
+  repositories, and a `miabi registry` cleanup job needs Read as well. Scopes are always enforced.
 - GitOps repo credential: a read-only Git token, sealed.
 - Never a personal admin token in CI.
 

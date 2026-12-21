@@ -22,7 +22,8 @@ databases, backups, routing with automatic TLS, GitOps, and multi-tenant workspa
 | **Database** | Managed PostgreSQL, MySQL, MariaDB, Redis, MongoDB or libSQL, with credentials and backups. |
 | **Volume** | Persistent storage mounted into apps. Node-local by default. |
 | **Secret / SealedSecret / Config** | Encrypted values; Configs are file sets mounted read-only. |
-| **Route / Middleware / Domain** | Gateway routing (hosts + path → app:port), shared policies, verified hostnames. |
+| **Route / Middleware / Domain / Certificate** | Gateway routing (hosts + path → app:port), shared policies, verified hostnames, TLS certificates Miabi issues or you import. |
+| **Template** | A versioned one-click marketplace package with an inputs form; installed from the console, not applied. |
 | **Job / CronJob** | One-off and scheduled commands run in an app's image, env, network and volumes. |
 | **Location** | A cluster a workspace may deploy to (name, e.g. `eu-central`). Resources never move between locations by apply. Several locations are **not** high availability: no cross-location replication or failover. |
 | **Node** | A Docker host in a cluster, addressed by its node name. |
@@ -73,8 +74,12 @@ what the token's user and scopes allow — no more.
 | Databases, backups, upgrades | `miabi-databases` |
 | GitOps repos, pipelines, GitHub Actions | `miabi-gitops-cicd` |
 | A deploy failed / app unreachable | `miabi-troubleshooting` |
+| Package an app as a one-click template, or submit one | `miabi-marketplace-templates` |
 | Coming from Docker Compose or plain Docker | `migrate-from-docker-compose` |
 | Coming from Kubernetes / Helm / Argo CD | `migrate-from-kubernetes` |
 | Coming from Traefik, Caddy or nginx | `migrate-from-reverse-proxy` |
+
+Written for Miabi 1.10.37. `GET /api/v1/info` (no sign-in) reports a server's version; a newer field is
+refused by an older server, so check before relying on one.
 
 Docs: https://docs.miabi.io

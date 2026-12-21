@@ -1,6 +1,6 @@
 ---
 name: miabi-troubleshooting
-description: Diagnose Miabi problems — failed or stuck deploys, unhealthy releases, containers or Swarm tasks that keep restarting or getting replaced, health-check loops, apps that can't reach each other, routes that are offline or return 404, apply/GitOps errors (409, unresolvable references, refused changes, NODE_VOLUME_CONFLICT, INSTANCE_EXISTS, DATABASE_NAME_TAKEN). Use whenever something on Miabi isn't working or behaves unexpectedly.
+description: Diagnose Miabi problems — failed or stuck deploys, unhealthy releases, containers or Swarm tasks that keep restarting or getting replaced, health-check loops, apps that can't reach each other, routes that are offline or return 404, apply/GitOps errors (409, unresolvable references, refused changes, NODE_VOLUME_CONFLICT, INSTANCE_EXISTS, DATABASE_NAME_TAKEN), certificates that don't serve, and refused requests (maintenance, read-only workspaces, missing scopes). Use whenever something on Miabi isn't working or behaves unexpectedly.
 ---
 
 # Troubleshooting
@@ -49,6 +49,8 @@ A failed deploy leaves the previous release serving. Roll back only with the use
 | No HTTP→HTTPS redirect | Add `force-https` first in `middlewares` |
 | Route settings vanished after apply | Manifest routes are fully described; omitted fields are cleared |
 | Certificate not issued | DNS not pointing at the gateway, or the host isn't under a verified domain |
+| `Certificate` (acme) marked failed | Domain unverified or without a DNS provider; retried every 15 minutes, issued once fixed |
+| Route serves ACME, not the declared certificate | Not issued yet, doesn't cover a host (`*.example.com` ≠ `example.com`), or hosts span domains with different certificates |
 
 Test before DNS switches: `curl -I --resolve example.com:443:<server-ip> https://example.com/`.
 
@@ -67,6 +69,14 @@ Test before DNS switches: `curl -I --resolve example.com:443:<server-ip> https:/
 | Host port pending | Non-privileged workspace; a platform admin must approve |
 | External URL label differs | `externalLabel` already taken platform-wide; a generated one was used |
 | GitSource *Degraded* | A declared `Job` failed or was skipped; rerun from **Jobs → Declared** |
+
+## Refused requests
+
+| Error | Meaning |
+|---|---|
+| `503 PLATFORM_MAINTENANCE` | The install is in a maintenance window; `error` is `read_only` (reads work) or `full`. Wait for `Retry-After`; `GET /api/v1/info` shows the window |
+| `WORKSPACE_READ_ONLY` / `WORKSPACE_SUSPENDED` | A platform admin restricted the workspace; the message gives the reason |
+| `403` naming a scope | The API key lacks that scope (always enforced); use a token with it, don't widen silently |
 
 ## Env didn't change
 

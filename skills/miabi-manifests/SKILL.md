@@ -1,6 +1,6 @@
 ---
 name: miabi-manifests
-description: Write, review and apply Miabi `miabi.io/v1` manifests (Application, Stack, Database, DatabaseInstance, Volume, Secret, SealedSecret, Config, Registry, GitRepository, GitSource, Middleware, Route, CronJob, Job, Domain, Project) — document shape, interpolation, what converges, immutable fields, prune. Use whenever producing or editing Miabi YAML.
+description: Write, review and apply Miabi `miabi.io/v1` manifests (Application, Stack, Database, DatabaseInstance, Volume, Secret, SealedSecret, Config, Registry, GitRepository, GitSource, Middleware, Route, CronJob, Job, Domain, Certificate, Project) — document shape, interpolation, what converges, immutable fields, prune. Use whenever producing or editing Miabi YAML.
 ---
 
 # Miabi manifests
@@ -116,10 +116,14 @@ hard error. A secret passed through a function is resolved at apply time (no aut
 - `image` xor `source`. A tag in `image` must match `tag` if both are set.
 - `secretEnv` keys must also be in `env` (only for literal sensitive values; references need none).
 - Mounts: exactly one of `volume`/`config`; both must be declared in the bundle; `key`/`mode` only on configs; paths absolute.
-- `deployment.replicas`, `deployment.update`, `placement.constraints` require `deployment.runtime: service`.
+- `deployment.replicas` above 1, `deployment.update` and `placement.constraints` make the app a Swarm
+  service when `runtime` is omitted; with `runtime: container` they are an error. `replicas: 1` never
+  changes the runtime.
 - `Stack` named by `spec.stack` must be in the same bundle; `Route.app` must be an Application in the bundle.
 - `Registry`, `Middleware` and `GitRepository` names may resolve to existing workspace objects.
-- Certificates are not declarable; import out of band and reference with `tls.certificate`.
+- A `Certificate` sets exactly one of `acme` and `import`; an imported one names its key with
+  `keySecretRef` (a Secret or SealedSecret), never inline. A `Domain` can't combine `tls.certificate` with
+  `mode: acme`.
 - A `Secret` and a `SealedSecret` can't share a name.
 
 ## Apply workflow
@@ -131,7 +135,8 @@ miabi apply -f deploy/ --prune       # destructive; review the dry run first
 ```
 
 Prune only deletes resources labelled `managed-by: apply`/`gitops`; never console-created ones, and never
-Secrets, Configs, Middlewares or Domains. One-shot `--prune` spans **every** prior `miabi apply` in the
+Secrets, Configs, Middlewares or Domains. A pruned Certificate is detached first and kept while anything
+else still serves it. One-shot `--prune` spans **every** prior `miabi apply` in the
 workspace, not just this bundle.
 
 Start from what exists: **App → Settings → GitOps manifest → Generate** exports a console-created app.

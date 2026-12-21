@@ -76,8 +76,8 @@ spec:
 | `errors` | Error interceptor |
 | weighted services / mirroring | Canary deployment |
 | `certresolver` HTTP/TLS challenge | Nothing (ACME default) |
-| `certresolver` DNS challenge, wildcard | DNS provider + managed wildcard certificate |
-| file-provider certificate | Upload, then `tls.certificate: <name>` |
+| `certresolver` DNS challenge, wildcard | DNS provider + `Certificate` with `acme: { domain, wildcard: true }`, served by Domain `tls.certificate` |
+| file-provider certificate | `Certificate` with `import` (key in a SealedSecret), then `tls.certificate: <name>` |
 | TCP/UDP routers | Published host port or port forwarding |
 
 Basic auth carried over (store the hash in the vault):
@@ -131,7 +131,7 @@ spec:
 | `proxy_cache` | HTTP cache |
 | `error_page` | Error interceptor |
 | `upstream` with several servers | Replicas of one app (`runtime: service`) |
-| `ssl_certificate` | Upload the certificate, `tls.certificate` |
+| `ssl_certificate` | `Certificate` with `import` (key in a SealedSecret), then `tls.certificate` |
 | `root` / `try_files` static site | Build an nginx/static image and deploy it as an app |
 | `stream {}` (TCP/UDP) | Published host port / port forwarding |
 

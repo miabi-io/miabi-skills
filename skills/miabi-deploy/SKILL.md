@@ -12,7 +12,7 @@ description: Ship an application on Miabi — from a registry image or a Git rep
 | Image | CI already builds and pushes | `miabi apps create web --image miabi/guestbook --tag 3.4.0 --port 8080` | `spec.image` + `tag` (or `digest`) |
 | Git | Let Miabi build (Dockerfile or buildpacks) | `miabi apps create web --git-repo https://github.com/miabi-io/guestbook --build-method auto` | `spec.source` |
 | Pipeline | Tests, scans, versioning before deploy | console → Pipelines | `.miabi/pipeline.yaml` in the repo (not a `miabi apply` kind) |
-| Marketplace | Off-the-shelf software | console → Marketplace | A marketplace `template.yaml` (not a `miabi apply` kind) |
+| Marketplace | Off-the-shelf software | console → Marketplace | A marketplace `template.yaml` (not a `miabi apply` kind; see `miabi-marketplace-templates`) |
 
 Private images need a `Registry` credential (`spec.registry`). Private Git repos need a `GitRepository`
 with `auth: token` (`source.repository`).
@@ -61,7 +61,8 @@ placement:
   constraints: [node.labels.disk==ssd]
 ```
 
-A `container` app is one container on one node. A node-local volume pins the app to that node; use
+`replicas` above 1, `update` or `constraints` imply `runtime: service`, so it can be left out; state
+`runtime: container` to turn a service back into a container. A `container` app is one container on one node. A node-local volume pins the app to that node; use
 shared storage (NFS/CIFS or a shared storage class) for multi-node replicas.
 
 ## Database migrations
