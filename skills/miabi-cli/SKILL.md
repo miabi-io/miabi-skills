@@ -169,6 +169,14 @@ Before CLI 0.23.0 these were `miabi stack …`. `system setup` and a whole-stack
 `--env KEY=VALUE`, `--env-file PATH`, `--gateway-env`, `--allow-env` and `--license-file`; unknown names
 are refused. `system upgrade --maintenance` holds the platform in maintenance during the rollout.
 
+A whole-stack `system upgrade` (no component, `--version` or `--image`) also moves the gateway image
+and the manifest's `runnerImage` forward to the versions tested with the target release; both show in
+the rollout plan. Only official `miabi/runner:<x.y.z>` and `jkaninda/goma-gateway:<x.y.z>` pins move:
+`:latest`, digests, mirrors and newer hand-set pins stay. `runnerImage` only sets the version the
+**Add runner** command installs; existing runners upgrade on their machine with
+`curl -fsSL https://get.miabi.io/runner | sudo bash -s -- --upgrade`. Up to Miabi 1.10.37 the runner
+pin never moved, so an older install shows an old `--version` in the Add runner command.
+
 ```bash
 sudo miabi system maintenance status
 sudo miabi system maintenance start --level read_only --ends-in 30m -m "Upgrading the database"
