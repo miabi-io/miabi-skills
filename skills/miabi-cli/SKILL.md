@@ -1,6 +1,6 @@
 ---
 name: miabi-cli
-description: Reference for the `miabi` command-line tool — install, login and contexts, workspace/app binding, app lifecycle (create, deploy, rollback, logs, env), volumes, databases, secrets, configs, stacks, apply/delete, the MCP server, and CI usage. Use when running or scripting miabi commands.
+description: Reference for the `miabi` command-line tool — install, login and contexts, workspace/app binding, app lifecycle (create, deploy, rollback, logs, env), volumes, databases, secrets, configs, stacks, apply/delete, sorting and pins, the container registry, host maintenance windows, the MCP server, and CI usage. Use when running or scripting miabi commands.
 ---
 
 # miabi CLI
@@ -29,7 +29,8 @@ miabi login --context prod-ro --scopes read             # read-only context
 ```
 
 Resolution order: flags → env (`MIABI_SERVER`, `MIABI_TOKEN`, `MIABI_CONTEXT`) → `~/.miabi/config.yaml`.
-Scopes are `read`, `write`, `deploy`; a login token never carries `admin`. Private CA:
+Scopes are `read`, `write`, `deploy`; a login token never carries `admin`. The server always enforces a
+key's scopes: a `403` naming a scope means the token lacks it, not that the user does. Private CA:
 `--certificate-authority <bundle>` (or `MIABI_CA`).
 
 ```bash
@@ -105,6 +106,32 @@ miabi secrets seal API_KEY --from-file api.key >> secrets.yaml
 miabi configs set prom-conf --from-file prometheus.yml [--merge]
 ```
 
+## Lists, sorting and pins
+
+```bash
+miabi routes ls | domains ls | jobs ls | cronjobs ls     # read-only; change them with manifests
+miabi jobs runs [--app web]                              # newest first, at most 200
+miabi apps ls --sort status                              # failing, then busy, stopped, running
+miabi apps ls --sort -last_deployed_at                   # "-" sorts descending
+miabi pin app web | miabi unpin app web | miabi pin ls   # app, database, volume or stack; 10 per workspace
+```
+
+`--sort` works on `apps`, `db`, `volumes`, `stacks`, `secrets`, `domains` and `jobs runs`; an unknown
+field is refused and the error lists the valid ones.
+
+## Container registry
+
+```bash
+miabi registry ls                                    # repositories, tag counts, sizes
+miabi registry usage                                 # storage used and quota
+miabi registry tags ls api                           # digest, size, build time, in use
+miabi registry tags rm api --keep 5                  # or named tags, or --older-than 30d; add --dry-run
+miabi registry rm old-api --yes                      # whole repository; workspace admin
+```
+
+Deleting removes images, not tags: every tag on the same image goes with it. `tags rm` previews first
+and skips images in use. Treat it as destructive and confirm with the user.
+
 ## Pipelines
 
 ```bash
@@ -138,4 +165,15 @@ and is not idempotent.
 ## Host operation (root, on the Miabi server)
 
 `miabi setup`, `miabi upgrade [--version x.y.z]`, `miabi system status|apply|restart|backup|restore|env`.
-Before CLI 0.23.0 these were `miabi stack …`.
+Before CLI 0.23.0 these were `miabi stack …`. `system setup` and a whole-stack `system upgrade` take
+`--env KEY=VALUE`, `--env-file PATH`, `--gateway-env`, `--allow-env` and `--license-file`; unknown names
+are refused. `system upgrade --maintenance` holds the platform in maintenance during the rollout.
+
+```bash
+sudo miabi system maintenance status
+sudo miabi system maintenance start --level read_only --ends-in 30m -m "Upgrading the database"
+sudo miabi system maintenance schedule --at 2h --notice 24h --level full   # Enterprise
+sudo miabi system maintenance end            # or: cancel <id>
+```
+
+Starting or ending maintenance affects every workspace on the install: confirm with the user first.

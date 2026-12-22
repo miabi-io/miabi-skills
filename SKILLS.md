@@ -11,6 +11,7 @@ Machine-readable index. One line per skill: `name | path | when to load`.
 - miabi-databases | skills/miabi-databases/SKILL.md | databases, backups, upgrades, data import
 - miabi-gitops-cicd | skills/miabi-gitops-cicd/SKILL.md | GitOps sources, pipelines, GitHub Actions, tokens
 - miabi-troubleshooting | skills/miabi-troubleshooting/SKILL.md | failures and error messages
+- miabi-marketplace-templates | skills/miabi-marketplace-templates/SKILL.md | authoring, testing or submitting a marketplace template
 - migrate-from-docker-compose | skills/migrate-from-docker-compose/SKILL.md | compose.yaml, docker run, existing containers
 - migrate-from-kubernetes | skills/migrate-from-kubernetes/SKILL.md | Kubernetes, Helm, Kustomize, Argo CD
 - migrate-from-reverse-proxy | skills/migrate-from-reverse-proxy/SKILL.md | Traefik, Caddy, nginx routing

@@ -30,7 +30,7 @@ mostly disappear into Application, Route and Database.
 | Service (NodePort / LoadBalancer) | `ports: [{ publish: true, hostPort }]` | Admin approval outside privileged workspaces |
 | Ingress / Gateway API HTTPRoute | `Route` | hosts + path prefix + methods → app:port |
 | Ingress annotations (auth, rate limit, redirects) | `Middleware`, listed on the route in order | Seeded: `force-https`, `hsts`, `rate-limit`, … |
-| cert-manager Issuer / Certificate | Route `tls` (ACME default), DNS-01 wildcard via a DNS provider | Imported certs: upload, then `tls.certificate` |
+| cert-manager Issuer / Certificate | Route `tls` (ACME default); `Certificate` with `acme` (DNS-01, `wildcard: true`) | Imported certs: `Certificate` with `import` + `keySecretRef`; serve via Route or Domain `tls.certificate` |
 | ConfigMap (env) | `env` / Stack `env` | |
 | ConfigMap (files) | `Config` + `mounts: [{ config, key, path }]` | Content change redeploys |
 | Secret | `Secret` + `{{ .secrets.x }}` | Resolved at deploy; rotation redeploys |

@@ -6,7 +6,7 @@ note defaults and constraints.
 | Kind | Applied | Purpose |
 |---|---|---|
 | Volume, Secret, SealedSecret, Config, Middleware, Domain, DatabaseInstance | 1st | Foundations |
-| Stack, Database, Registry, GitRepository | 2nd | Groups and dependencies |
+| Stack, Database, Registry, GitRepository, Certificate | 2nd | Groups and dependencies |
 | Application, GitSource | 3rd | Workloads, GitOps projects |
 | Route, CronJob, Job | 4th | Things that point at apps |
 | Project | — | Organisational wrapper; children flattened |
@@ -33,8 +33,8 @@ spec:
     node: worker-2                 # node name
     constraints: [node.labels.disk==ssd]   # service only
   deployment:
-    runtime: service               # container (default) | service (Swarm)
-    replicas: 3                    # service only, 1–100
+    runtime: service               # container | service (Swarm); omitted: replicas > 1, update or constraints imply service
+    replicas: 3                    # 1–100; above 1 makes the app a service, so runtime can be left out
     strategy: rolling              # recreate | rolling | canary
     update: { parallelism: 1, delaySeconds: 10 }   # service only
   security:
@@ -242,7 +242,7 @@ spec:
   rewrite: /                       # replace matched prefix
   methods: [GET, POST]
   tls:                             # omitted = ACME
-    provider: internal-ca          # xor certificate: <imported cert>; or enabled: false
+    provider: internal-ca          # xor certificate: <Certificate name>; or enabled: false
   middlewares: [force-https, admin-auth]   # execution order
   security: { exploitProtection: true }
   maintenance: { enabled: true, statusCode: 503, message: "Back at 14:00", html: "<h1>…</h1>" }
@@ -310,11 +310,50 @@ Annotation `miabi.io/skip-initial-run: "true"` adopts a job without running it (
 ```yaml
 metadata: { name: example.com }
 spec:
-  tls: { mode: acme }              # acme | custom
+  tls:
+    mode: custom                   # acme (default) | custom
+    certificate: example-wildcard  # Certificate served by every route under the domain; implies custom
   wildcard: true                   # reserves *.example.com for this workspace (no wildcard cert)
 ```
 
-Verification is a runtime action after apply. Never pruned.
+`tls.certificate` with `mode: acme` is refused. A route with its own `tls` wins; a route whose hosts the
+certificate doesn't cover (`*.example.com` covers `api.example.com`, not `example.com`) falls back to
+ACME. Leaving `tls.certificate` out detaches one attached in the console. Verification is a runtime
+action after apply. Never pruned.
+
+## Certificate
+
+Exactly one of `acme` and `import`; the private key never goes in the manifest.
+
+```yaml
+metadata: { name: example-wildcard }
+spec:
+  acme:                            # issued and renewed by Miabi over DNS-01
+    domain: example.com            # a verified domain with a DNS provider
+    wildcard: true                 # also *.example.com (unrelated to Domain.wildcard)
+    autoRenew: true                # default
+```
+
+```yaml
+metadata: { name: partner }
+spec:
+  import:
+    keySecretRef: partner-key      # Secret or SealedSecret holding the PEM private key
+    certificate: |                 # public chain, leaf first; only CERTIFICATE blocks
+      -----BEGIN CERTIFICATE-----
+      …
+      -----END CERTIFICATE-----
+```
+
+- `acme` needs a plan that allows DNS providers. Apply never waits for the CA: an unverified domain or
+  one without a DNS provider marks it failed and retries every 15 minutes. Changing `domain` or
+  `wildcard` reissues; the current certificate serves until the new one arrives.
+- `import` needs a plan that allows custom TLS and a verified domain covering its names. The plan shows
+  a `sha256:` fingerprint, never PEM. To rotate the key, keep it in a `SealedSecret` (apply never
+  rewrites a plain `Secret`'s value).
+- Switching between `acme` and `import` needs a delete and re-apply. A console-created certificate with
+  the same name and source is adopted. Prune detaches it from routes and domains first and keeps it
+  while anything else serves it.
 
 ## Project
 
