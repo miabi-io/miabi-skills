@@ -1,6 +1,6 @@
 ---
 name: miabi-marketplace-templates
-description: Author, test and contribute Miabi marketplace templates (the `Template` kind, a versioned template.yaml) — inputs including workspace-secret inputs, databases, volumes, configs, routes, `{{ }}` install variables vs `${{ secrets.* }}`/`${{ env.* }}` deploy-time references, optional apps (`when`), deploy strategy, entrypoint, minMiabi gates, release.yaml, upgrades, and the issue-form submission flow to github.com/miabi-io/marketplace. Use when packaging an app as a one-click template, turning a Compose file or Project into one, or submitting or updating a catalog template.
+description: Author, test and contribute Miabi marketplace templates (the `Template` kind, a versioned template.yaml) — inputs including workspace-secret inputs, databases, volumes, configs, routes, `{{ }}` install variables vs `${{ secrets.* }}`/`${{ env.* }}` deploy-time references, optional apps (`when`), jobs (migrations and schedules), deploy strategy, entrypoint, minMiabi gates, release.yaml, upgrades, and the issue-form submission flow to github.com/miabi-io/marketplace. Use when packaging an app as a one-click template, turning a Compose file or Project into one, or submitting or updating a catalog template.
 ---
 
 # Marketplace templates
@@ -65,6 +65,7 @@ template (`shop-data`, `shop-web`), so two installs never collide.
 | `configs` | `files` (relative keys, 256 KB each, 512 KB total), `mode`, `sensitive`, `delimiters` (e.g. `["<<", ">>"]` for files with their own `{{ }}`); mounts are read-only |
 | `stack` | Shared `env`/`secretEnv`; more than one app always installs as a stack |
 | `applications` | `image`, `tag`, `command`, `entrypoint` (`[""]` clears), env, `secretEnv`, ports (one may be `primary`), mounts, resources, healthcheck, `restartPolicy`, `strategy`, `when`; at most one `primary: true` app |
+| `jobs` | `name`, `app`, `command`, and exactly one of `schedule` (cron, UTC) or `runPolicy` (`beforeRelease`, `onRelease`); see [Jobs](#jobs) |
 | `routes` | `app`, `host` from an input, optional `port`; a failed route never blocks the install |
 
 ## Install variables vs deploy-time references
@@ -107,6 +108,31 @@ can't be conditional, and `password`/`secret` inputs can't drive `when`. The ans
 upgrades keep the choice. `strategy` is `rolling` (default) or `recreate`; canary is per install in
 the console, never in a template.
 
+## Jobs
+
+```yaml
+jobs:
+  - name: migrate
+    app: web                      # an application of this template
+    runPolicy: beforeRelease      # a failure fails web's deploy; the old release keeps serving
+    command: ["bin/migrate"]      # not interpolated; pass install values through env
+    timeoutSeconds: 600           # required here; × (backoffLimit + 1) must fit in 30 minutes
+    backoffLimit: 3               # the database may still be starting on a first install
+  - name: cleanup
+    app: web
+    schedule: "0 3 * * *"
+    command: ["bin/cleanup"]
+    concurrencyPolicy: forbid     # schedule only; backoffLimit is runPolicy only
+```
+
+Use a job instead of a one-shot app or a container running `crond`. It runs the app's image with the
+app's env unless it sets `image`/`tag`, `env`/`secretEnv`, `entrypoint` or `inheritEnv: false`; it also
+takes `historyLimit` and `when`. `once` and `onChange` exist for `kind: Job` only.
+
+- Migrations must be safe to run again: they run on every deploy, and retries repeat them. Rollbacks skip them.
+- Let the job inherit database variables from its app. An upgrade can't resolve `{{ .databases.* }}` again.
+- `beforeRelease` holds back only its own app; a sibling sharing the database may start first.
+
 ## Version gates — set `minMiabi`
 
 | Feature | Needs Miabi |
@@ -115,6 +141,7 @@ the console, never in a template.
 | A `primary` port | 1.10.31 |
 | `entrypoint` | 1.10.36 |
 | `when`, `type: secret`, `strategy`, `${{ … }}` references | 1.10.37 |
+| `jobs` | 1.10.40 |
 
 Older servers skip a version whose schema they can't parse and keep offering the previous one. A
 `${{ … }}` reference doesn't change the schema, so an old server would list the version and fail to
@@ -152,7 +179,9 @@ encrypted. Re-importing the same `name` and `version` replaces a custom template
 Users upgrade deliberately from **Marketplace → Installed**. An upgrade moves apps to the new image,
 adds new env variables, volumes and configs, updates a config file left unedited since install, and
 follows a new `command`, `entrypoint` or `strategy` unless the user changed the app's own. Changed or
-removed env values, new databases and new apps are reported as warnings, never applied. Explain breaking
+removed env values, new databases and new apps are reported as warnings, never applied. Jobs are added,
+updated and removed to match the new version; a paused schedule stays paused. An app the new version
+drops keeps running, so when a job replaces an app, tell users to delete the old one. Explain breaking
 steps in the release notes.
 
 ## Contribute to the catalog
@@ -176,7 +205,8 @@ requests: PRs from forks that touch `official/` or `community/` fail CI.
 Submitting from the upstream repository's owner account (or a public member of its organisation)
 marks the template **Verified**. A new version keeps its tier.
 
-- **New image tags:** open **Update a template** with `app=tag` lines (empty = newest tag in each
+- **New image tags:** open **Update a template** with `app=tag` lines, or `job/<name>=tag` for a job's own
+  image (empty = newest tag in each
   image's major); tick **Breaking change** if installs need manual steps. The catalog keeps the newest
   5 versions; older installs still upgrade.
 - **Any other change:** submit the full manifest again with a higher `metadata.version`; the
@@ -184,7 +214,7 @@ marks the template **Verified**. A new version keeps its tier.
 - **Broken template:** open **Report a broken template**.
 
 Each version directory holds `template.yaml` and a `release.yaml` (`released`, `notes`, `breaking`,
-`requiresFrom`, `images` digests). Release data lives outside the manifest because older servers reject
+`requiresFrom`, `images` and `jobImages` digests). Release data lives outside the manifest because older servers reject
 unknown manifest fields. Maintainers check with `make lint-strict`, `make check-images` and
 `make e2e T="<names>" ARGS=--upgrade`; the schema is `schema/template.schema.json` in that repository.
 
