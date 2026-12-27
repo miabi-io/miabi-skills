@@ -67,7 +67,7 @@ Services keep resolving each other by service name.
 | `depends_on` | Nothing; apps must retry connections. Resource ordering is automatic |
 | `restart:` | Nothing; Miabi supervises |
 | `networks:` | Nothing; workspace apps resolve by name |
-| `deploy.replicas` | `deployment: { runtime: service, replicas }` (needs Swarm) |
+| `deploy.replicas` | `deployment: { replicas }` |
 | `deploy.resources.limits` / `mem_limit`, `cpus` | `resources: { memory, cpu }` |
 | `user:` / `read_only:` / `cap_add`, `cap_drop` | `security.runAsUser` / `readOnlyRootFilesystem` / `capabilities` |
 | `labels:` (Traefik) | `Route` + `Middleware` — see `migrate-from-reverse-proxy` |

@@ -116,9 +116,9 @@ hard error. A secret passed through a function is resolved at apply time (no aut
 - `image` xor `source`. A tag in `image` must match `tag` if both are set.
 - `secretEnv` keys must also be in `env` (only for literal sensitive values; references need none).
 - Mounts: exactly one of `volume`/`config`; both must be declared in the bundle; `key`/`mode` only on configs; paths absolute.
-- `deployment.replicas` above 1, `deployment.update` and `placement.constraints` make the app a Swarm
-  service when `runtime` is omitted; with `runtime: container` they are an error. `replicas: 1` never
-  changes the runtime.
+- Only `deployment.runtime: service` makes an app a Swarm service; omitted, a new app runs as containers,
+  also with `replicas` above 1. `deployment.update` and `placement.constraints` on a new app need
+  `replicas` above 1 or `runtime: service`.
 - `Stack` named by `spec.stack` must be in the same bundle; `Route.app` must be an Application in the bundle.
 - `Registry`, `Middleware` and `GitRepository` names may resolve to existing workspace objects.
 - A `Certificate` sets exactly one of `acme` and `import`; an imported one names its key with

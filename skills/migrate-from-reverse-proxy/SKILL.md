@@ -130,7 +130,7 @@ spec:
 | `gzip on` | `compression` |
 | `proxy_cache` | HTTP cache |
 | `error_page` | Error interceptor |
-| `upstream` with several servers | Replicas of one app (`runtime: service`) |
+| `upstream` with several servers | Replicas of one app (`deployment.replicas`) |
 | `ssl_certificate` | `Certificate` with `import` (key in a SealedSecret), then `tls.certificate` |
 | `root` / `try_files` static site | Build an nginx/static image and deploy it as an app |
 | `stream {}` (TCP/UDP) | Published host port / port forwarding |

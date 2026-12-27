@@ -17,8 +17,8 @@ mostly disappear into Application, Route and Database.
 | Cluster | Cluster, seen by workspaces as a **location** | Single node or Docker Swarm |
 | Node pool / node labels | Node pools, `placement.constraints` | Pools only bind through Enterprise plan placement; services can match `node.labels.miabi.pool==<pool>` or any `node.labels.x==y` |
 | Namespace | **Workspace** | Hard tenant boundary; also the RBAC scope |
-| Deployment | `Application` | `deployment.runtime: service` + `replicas` for >1 replica |
-| ReplicaSet / Pod | Release / container or Swarm task | Not managed directly |
+| Deployment | `Application` | `deployment.replicas` |
+| ReplicaSet / Pod | Release / replica | `miabi apps replicas` lists them |
 | Pod with sidecars | Several `Application`s in one `Stack` | No shared localhost; talk by app name |
 | initContainer (migrations, seeds) | `Job` with `runPolicy: beforeRelease` + `timeoutSeconds` | Runs once per deploy in the new image before it starts; a failure fails the deploy. Not per replica or restart |
 | initContainer (wait-for, chown) | Image entrypoint | No per-container init step; volumes are chowned for `runAsUser` |
@@ -103,7 +103,7 @@ spec:
   tag: "3.4.0"
   registry: ghcr
   command: ["server"]
-  deployment: { runtime: service, replicas: 3, strategy: rolling }
+  deployment: { replicas: 3, strategy: rolling }
   placement: { constraints: [node.labels.disk==ssd] }
   ports: [{ name: http, container: 8080 }]
   healthcheck: { type: http, path: /healthz, intervalSeconds: 10 }
