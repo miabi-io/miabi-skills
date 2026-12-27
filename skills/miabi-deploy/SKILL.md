@@ -54,16 +54,16 @@ to keep the console's setting.
 
 ```yaml
 deployment:
-  runtime: service       # Swarm service; the location must run a swarm
-  replicas: 3
+  replicas: 3            # containers Miabi spreads over the location's nodes
   update: { parallelism: 1, delaySeconds: 10 }
 placement:
   constraints: [node.labels.disk==ssd]
 ```
 
-`replicas` above 1, `update` or `constraints` imply `runtime: service`, so it can be left out; state
-`runtime: container` to turn a service back into a container. A `container` app is one container on one node. A node-local volume pins the app to that node; use
-shared storage (NFS/CIFS or a shared storage class) for multi-node replicas.
+Replicas are containers run by Miabi unless `runtime: service` hands them to Docker Swarm, which needs a
+location that runs a swarm. Several replicas can't publish a host port or mount a node-local volume; use
+a route, and shared storage (NFS/CIFS or a shared storage class). `miabi apps scale web 3` changes the
+count at once, and `miabi apps replicas web` shows where each one runs.
 
 ## Database migrations
 

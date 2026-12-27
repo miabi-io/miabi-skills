@@ -31,12 +31,12 @@ spec:
   placement:
     location: eu-central           # default: stack's → volume's node → databases' location → workspace default
     node: worker-2                 # node name
-    constraints: [node.labels.disk==ssd]   # service only
+    constraints: [node.labels.disk==ssd]   # needs replicas > 1 or runtime: service
   deployment:
-    runtime: service               # container | service (Swarm); omitted: replicas > 1, update or constraints imply service
-    replicas: 3                    # 1–100; above 1 makes the app a service, so runtime can be left out
+    runtime: container             # container (default) | service (Swarm); never implied by another field
+    replicas: 3                    # 1–100, either runtime; above 1: no host ports, shared volumes only
     strategy: rolling              # recreate | rolling | canary
-    update: { parallelism: 1, delaySeconds: 10 }   # service only
+    update: { parallelism: 1, delaySeconds: 10 }   # needs replicas > 1 or runtime: service
   security:
     runAsUser: "1000:1000"         # restricted workspaces need a numeric non-root uid
     readOnlyRootFilesystem: true   # needs a volume for /tmp etc.
